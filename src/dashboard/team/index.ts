@@ -1,6 +1,6 @@
 import type { CachedAnalysis } from '../../types/analysis';
 import type { ColumnDefinition, SortDirection } from '../../types/columns';
-import { escapeHtml } from '../../shared/sanitize';
+import { escapeHtml, toFiniteNumber } from '../../shared/sanitize';
 import { getTeamDashboardColumns, TEAM_FORMS_LIMIT } from '../../shared/constants';
 import { getColumnOrder, setColumnOrder, getUserId } from '../../storage/preferences';
 import { fetchTeamForms, updateTeamForm, deleteTeamForms, reanalyzeTeamForms } from '../../api/team';
@@ -286,13 +286,13 @@ function renderEditCell(columnKey: string, form: CachedAnalysis): string {
     case 'source_url':
       return `<td><input class="edit-field" name="source_url" value="${escapeHtml(form.source_url || '')}" /></td>`;
     case 'pages':
-      return `<td><input class="edit-field" type="number" name="pages" value="${form.pages || 1}" /></td>`;
+      return `<td><input class="edit-field" type="number" name="pages" value="${escapeHtml(String(toFiniteNumber(form.pages) || 1))}" /></td>`;
     case 'total_field_count':
-      return `<td><input class="edit-field" type="number" name="total_field_count" value="${form.total_field_count || 0}" /></td>`;
+      return `<td><input class="edit-field" type="number" name="total_field_count" value="${escapeHtml(String(toFiniteNumber(form.total_field_count)))}" /></td>`;
     case 'complexity_score':
-      return `<td><input class="edit-field" type="number" min="0" max="10" name="complexity_score" value="${form.complexity_score || 0}" /></td>`;
+      return `<td><input class="edit-field" type="number" min="0" max="10" name="complexity_score" value="${escapeHtml(String(toFiniteNumber(form.complexity_score)))}" /></td>`;
     case 'nigo_score':
-      return `<td><input class="edit-field" type="number" min="0" max="10" name="nigo_score" value="${form.nigo_score || 0}" /></td>`;
+      return `<td><input class="edit-field" type="number" min="0" max="10" name="nigo_score" value="${escapeHtml(String(toFiniteNumber(form.nigo_score)))}" /></td>`;
     case 'confidence_tier':
       return `<td>
         <select class="edit-field" name="confidence_tier">
