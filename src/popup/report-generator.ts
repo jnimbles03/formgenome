@@ -1,6 +1,6 @@
 import type { CachedAnalysis } from '../types/analysis';
 import type { PdfLink } from '../types/pdf';
-import { escapeHtml } from '../shared/sanitize';
+import { escapeHtml, toFiniteNumber } from '../shared/sanitize';
 import { escapeCsv } from '../shared/csv';
 import { getFormDisplayName } from '../shared/form-display';
 import { downloadViaAnchor } from '../shared/download';
@@ -167,18 +167,23 @@ function generateReportHTML(forms: CachedAnalysis[], stats: ReturnType<typeof ca
   };
 
   // All interpolated values are escaped to prevent XSS
-  const tableRows = forms.map(form => `
+  const tableRows = forms.map(form => {
+    const pages = toFiniteNumber(form.pages) || 1;
+    const fieldCount = toFiniteNumber(form.total_field_count) || toFiniteNumber(form.field_count);
+    const languageCount = toFiniteNumber(form.language_count);
+    const complexity = toFiniteNumber(form.complexity_score);
+    return `
     <tr>
       <td class="primary">
         <div class="form-name">${escapeHtml(getFormDisplayName(form))}</div>
         <div class="form-meta">
-          ${form.pages || 1} pages &bull; ${form.total_field_count || form.field_count || 0} fields
-          ${(form.language_count ?? 0) > 1 ? ` &bull; <span class="lang-tag">+${(form.language_count ?? 0) - 1} Langs</span>` : ''}
+          ${escapeHtml(String(pages))} pages &bull; ${escapeHtml(String(fieldCount))} fields
+          ${languageCount > 1 ? ` &bull; <span class="lang-tag">+${escapeHtml(String(languageCount - 1))} Langs</span>` : ''}
         </div>
       </td>
       <td>
-        <div class="complexity-badge ${getComplexityClass(form.complexity_score || 0)}">
-          ${form.complexity_score || 0}
+        <div class="complexity-badge ${getComplexityClass(complexity)}">
+          ${escapeHtml(String(complexity))}
         </div>
       </td>
       <td>
@@ -186,14 +191,15 @@ function generateReportHTML(forms: CachedAnalysis[], stats: ReturnType<typeof ca
         ${form.notarization_required ? '<span class="tag tag-warn">Notary</span>' : ''}
         ${form.payment_required ? '<span class="tag tag-warn">Pay</span>' : ''}
         ${!form.signature_required && !form.notarization_required && !form.payment_required ?
-      ((form.total_field_count || form.field_count || 0) > 0 ? '<span class="tag tag-ok" style="background:#eef2ff; color:#4338ca; border-color:#e0e7ff">Data Entry</span>' : '<span class="tag tag-ok">Info Only</span>')
+      (fieldCount > 0 ? '<span class="tag tag-ok" style="background:#eef2ff; color:#4338ca; border-color:#e0e7ff">Data Entry</span>' : '<span class="tag tag-ok">Info Only</span>')
       : ''}
       </td>
       <td>
         <a href="${escapeHtml(form.pdf_url || '')}" target="_blank" class="action-link">View PDF &rarr;</a>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 
   const frictionCards = stats.friction_metrics.map(metric => `
     <div class="hard">
